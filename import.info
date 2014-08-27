@@ -1,9 +1,12 @@
-EVR: 0.7.0-7.fc21
+EVR: 0.7.0-8.fc22
 Name: libkdtree++
 Version: 0.7.0
-Release: 7
-srpm: /var/ftp/pub/Linux/fedora/linux/development/rawhide/source/SRPMS/l/libkdtree++-0.7.0-7.fc21.src.rpm
+Release: 8
+srpm: /var/ftp/pub/Linux/fedora/linux/development/rawhide/source/SRPMS/l/libkdtree++-0.7.0-8.fc22.src.rpm
 %changelog
+* Sun Aug 17 2014 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.7.0-8
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_21_22_Mass_Rebuild
+
 * Sat Jun 07 2014 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.7.0-7
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_21_Mass_Rebuild
 
