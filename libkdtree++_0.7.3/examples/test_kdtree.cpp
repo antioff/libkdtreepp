@@ -5,6 +5,7 @@
 
 #include <kdtree++/kdtree.hpp>
 
+#include <deque>
 #include <iostream>
 #include <vector>
 #include <limits>
@@ -16,7 +17,7 @@ std::set<const void*> registered;
 
 struct triplet
 {
-  typedef int value_type;
+  typedef double value_type;
 
   triplet(value_type a, value_type b, value_type c)
   {
@@ -25,7 +26,8 @@ struct triplet
     d[2] = c;
     bool reg_ok = (registered.find(this) == registered.end());
     assert(reg_ok);
-    registered.insert(this).second;
+    bool reg_inserted_ok = registered.insert(this).second;
+    assert(reg_inserted_ok);
   }
 
   triplet(const triplet & x)
@@ -35,7 +37,8 @@ struct triplet
     d[2] = x.d[2];
     bool reg_ok = (registered.find(this) == registered.end());
     assert(reg_ok);
-    registered.insert(this).second;
+    bool reg_inserted_ok = registered.insert(this).second;
+    assert(reg_inserted_ok);
   }
 
   ~triplet()
@@ -50,10 +53,29 @@ struct triplet
      double dist = 0;
      for (int i = 0; i != 3; ++i)
         dist += (d[i]-x.d[i])*(d[i]-x.d[i]);
-     return sqrt(dist);
+     return std::sqrt(dist);
   }
 
   inline value_type operator[](size_t const N) const { return d[N]; }
+
+  value_type d[3];
+};
+
+
+
+// same as triplet, except with the values reversed.
+struct alternate_triplet
+{
+  typedef double value_type;
+
+  alternate_triplet(const triplet & x)
+  {
+    d[0] = x.d[2];
+    d[1] = x.d[1];
+    d[2] = x.d[0];
+  }
+
+  inline value_type operator[](size_t const N) const { return d[2-N]; }
 
   value_type d[3];
 };
@@ -70,8 +92,20 @@ std::ostream& operator<<(std::ostream& out, triplet const& T)
 
 inline double tac( triplet t, size_t k ) { return t[k]; }
 
+// use tac as a class instead of a function,
+// can access more than one type with just 1 definition.
+struct alternate_tac
+{
+   typedef double result_type;
+   double operator()( triplet const& t, size_t k ) const { return t[k]; }
+   double operator()( alternate_triplet const& t, size_t k ) const { return t[k]; }
+};
 
-typedef KDTree::KDTree<3, triplet, std::pointer_to_binary_function<triplet,size_t,double> > tree_type;
+#if __cplusplus < 201103L || (defined(_MSC_VER) && _MSC_VER <= 1900)
+    typedef KDTree::KDTree<3, triplet, std::pointer_to_binary_function<triplet, size_t, double> > tree_type;
+#else
+    typedef KDTree::KDTree<3, triplet, std::function<double(triplet, int)> > tree_type;
+#endif
 
 struct Predicate
 {
@@ -91,7 +125,7 @@ int main()
 {
    // check that it'll find nodes exactly MAX away
    {
-      tree_type exact_dist(std::ptr_fun(tac));
+      tree_type exact_dist(std::ref(tac));
         triplet c0(5, 4, 0);
         exact_dist.insert(c0);
         triplet target(7,4,0);
@@ -102,8 +136,33 @@ int main()
       std::cout << "Test find_nearest(), found at exact distance away from " << target << ", found " << *found.first << std::endl;
    }
 
+   // do the same test, except use alternate_triplet as the search key
    {
-      tree_type exact_dist(std::ptr_fun(tac));
+      // NOTE: stores triplet, but we search with alternate_triplet
+      typedef KDTree::KDTree<3, triplet, alternate_tac> alt_tree;
+
+      triplet actual_target(7,0,0);
+
+      alt_tree tree;
+      tree.insert( triplet(0, 0, 7) );
+      tree.insert( triplet(0, 0, 7) );
+      tree.insert( triplet(0, 0, 7) );
+      tree.insert( triplet(3, 0, 0) );
+      tree.insert( actual_target );
+      tree.optimise();
+
+      alternate_triplet target( actual_target );
+
+      std::pair<alt_tree::const_iterator,double> found = tree.find_nearest(target);
+      assert(found.first != tree.end());
+      std::cout << "Test with alternate search type, found: " << *found.first << ", wanted " << actual_target << std::endl;
+      assert(found.second == 0);
+      assert(*found.first == actual_target);
+   }
+
+
+   {
+      tree_type exact_dist(std::ref(tac));
         triplet c0(5, 2, 0);
         exact_dist.insert(c0);
         triplet target(7,4,0);
@@ -111,23 +170,23 @@ int main()
         // call find_nearest without a range value - it found a compile error earlier.
       std::pair<tree_type::const_iterator,double> found = exact_dist.find_nearest(target);
       assert(found.first != exact_dist.end());
-      std::cout << "Test find_nearest(), found at exact distance away from " << target << ", found " << *found.first << " @ " << found.second << " should be " << sqrt(8) << std::endl;
-      assert(found.second == sqrt(8));
+      std::cout << "Test find_nearest(), found at exact distance away from " << target << ", found " << *found.first << " @ " << found.second << " should be " << std::sqrt(8) << std::endl;
+      assert(found.second == std::sqrt(8));
    }
 
    {
-      tree_type exact_dist(std::ptr_fun(tac));
+      tree_type exact_dist(std::ref(tac));
         triplet c0(5, 2, 0);
         exact_dist.insert(c0);
         triplet target(7,4,0);
 
-      std::pair<tree_type::const_iterator,double> found = exact_dist.find_nearest(target,sqrt(8));
+      std::pair<tree_type::const_iterator,double> found = exact_dist.find_nearest(target,std::sqrt(8));
       assert(found.first != exact_dist.end());
-      std::cout << "Test find_nearest(), found at exact distance away from " << target << ", found " << *found.first << " @ " << found.second << " should be " << sqrt(8) << std::endl;
-      assert(found.second == sqrt(8));
+      std::cout << "Test find_nearest(), found at exact distance away from " << target << ", found " << *found.first << " @ " << found.second << " should be " << std::sqrt(8) << std::endl;
+      assert(found.second == std::sqrt(8));
    }
 
-  tree_type src(std::ptr_fun(tac));
+  tree_type src(std::ref(tac));
 
   triplet c0(5, 4, 0); src.insert(c0);
   triplet c1(4, 2, 1); src.insert(c1);
@@ -174,8 +233,7 @@ int main()
 
   tree_type copied(src);
   std::cout << copied << std::endl;
-  tree_type assigned;
-  assigned = src;
+  tree_type assigned = src;
   std::cout << assigned << std::endl;
 
   for (int loop = 0; loop != 4; ++loop)
@@ -322,6 +380,35 @@ int main()
 	assert(backwards == forwards);
       }
     }
+
+
+  // Walter reported that the find_within_range() wasn't giving results that were within
+  // the specified range... this is the test.
+  {
+     tree_type tree(std::ref(tac));
+     tree.insert( triplet(28.771200,16.921600,-2.665970) );
+     tree.insert( triplet(28.553101,18.649700,-2.155560) );
+     tree.insert( triplet(28.107500,20.341400,-1.188940) );
+     tree.optimise();
+
+     std::deque< triplet > vectors;
+     triplet sv(18.892500,20.341400,-1.188940);
+     tree.find_within_range(sv, 10.0f, std::back_inserter(vectors));
+
+     std::cout << std::endl << "Test find_with_range( " << sv << ", 10.0f) found " << vectors.size() << " candidates." << std::endl;
+
+     // double-check the ranges
+     for (std::deque<triplet>::iterator v = vectors.begin(); v != vectors.end(); ++v)
+     {
+        double dist = sv.distance_to(*v);
+        std::cout << "  " << *v << " dist=" << dist << std::endl;
+        if (dist > 10.0f)
+           std::cout << "    This point is too far! But that is by design, its within a 'box' with a 'radius' of 10, not a sphere with a radius of 10" << std::endl;
+        // Not a valid test, it can be greater than 10 if the point is in the corners of the box.
+        // assert(dist <= 10.0f);
+     }
+  }
+
 
   return 0;
 }
