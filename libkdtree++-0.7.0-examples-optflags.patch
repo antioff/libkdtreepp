@@ -1,6 +1,6 @@
 diff -up libkdtree++_0.7.0/examples/Makefile.examples-optflags libkdtree++_0.7.0/examples/Makefile
---- libkdtree++_0.7.0/examples/Makefile.examples-optflags	2012-06-22 16:06:08.606979679 -0700
-+++ libkdtree++_0.7.0/examples/Makefile	2012-06-22 16:06:37.839978228 -0700
+--- libkdtree++/examples/Makefile.examples-optflags	2012-06-22 16:06:08.606979679 -0700
++++ libkdtree++/examples/Makefile	2012-06-22 16:06:37.839978228 -0700
 @@ -1,10 +1,10 @@
  all: test_kdtree test_hayne
  

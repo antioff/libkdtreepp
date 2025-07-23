@@ -20,17 +20,13 @@ BuildRequires:  autoconf automake python3-devel swig
 
 Source0:        http://alioth.debian.org/frs/download.php/2702/libkdtree++-0.7.0.tar.bz2
 
-# patch to make GCC 4.7 happy (fixed in upstream git, not yet in release):
-Patch0:         libkdtree++-0.7.0-pedantic.patch
 # patch to make pkgconfig file (.pc) (submitted to upstream mailing list
 # on 29-Sep-2012):
 Patch1:         libkdtree++-0.7.0-pkgconfig.patch
 # patch to build examples/test with optflags
 Patch2:         libkdtree++-0.7.0-examples-optflags.patch
-# patch to build with GCC 5 or later, from Debian bug 777951
-Patch3:         libkdtree++-0.7.0-gcc5.patch
 # patch for Python 3 compatibility, portions from Debian
-Patch4:         libkdtree++-0.7.0-py3.patch
+#Patch4:         libkdtree++-0.7.0-py3.patch
 Source44: import.info
 
 %description
@@ -67,12 +63,10 @@ BuildArch:      noarch
 
 
 %prep
-%setup -q -n %{name}_%{version}
-%patch0 -p1 -b .pkgconfig
+%setup -q
 %patch1 -p1 -b .pkgconfig
 %patch2 -p1 -b .examples-optflags
-%patch3 -p1 -b .gcc5
-%patch4 -p1 -b .py3
+#%patch4 -p1 -b .py3
 
 # convert files from ISO-8859-1 to UTF-8 encoding
 for f in README
