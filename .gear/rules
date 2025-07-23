@@ -1,3 +1,2 @@
-copy: *.info
 copy: *.patch
-tar.bz2: libkdtree++
+tar: libkdtree++
