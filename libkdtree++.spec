@@ -8,7 +8,7 @@
 
 Name: libkdtree++
 Version: 0.7.5
-Release: alt1
+Release: alt1.afalina1
 
 Summary: C++ template container implementation of kd-tree sorting
 
@@ -122,6 +122,10 @@ install -pm 0644 python-bindings/kdtree.py %buildroot%python3_sitelibdir_noarch/
 %doc examples/test*.cpp
 
 %changelog
+* Fri Dec 25 2026 antioff <nobody@altlinux.org> 0.7.5-alt1.afalina1
+- Rebuild for p11 (AltLinux): 0.7.0 from p11 does not compile as C++23,
+  FreeCAD 26.3 needs it.
+
 * Mon Oct 13 2025 Aleksandr Shamaraev <shad@altlinux.org> 0.7.5-alt1
 - 0.7.3 -> 0.7.5
 - change upstream url
